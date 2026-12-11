@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무음기록 · Silent Record</title>
+<meta name="description" content="말하지 않고 남기는 기록 — 오프라인·서버 없음·변조 확인 가능한 사건 기록 도구">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#0d1017; --panel:#151a24; --panel2:#1b2230; --line:#26303f;
+    --ink:#e8eef7; --ink2:#9fb0c6; --accent:#7fd1c8; --accent2:#f0b6a8;
+    --warn:#f3c969; --bad:#f28b82; --ok:#8fd694;
+    --tap:52px;
+  }
+  html[data-size="large"]{ font-size:19px; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",-apple-system,system-ui,sans-serif;}
+  body{font-size:1rem}
+  header{padding:18px 20px 10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{font-weight:700;font-size:1.15rem;letter-spacing:.01em}
+  .brand span{color:var(--accent)}
+  .sub{color:var(--ink2);font-size:.82rem}
+  main{max-width:840px;margin:0 auto;padding:0 20px 80px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+  h1{font-size:1.5rem;line-height:1.35;margin:.2em 0 .4em}
+  h2{font-size:1.05rem;margin:0 0 12px;color:var(--ink)}
+  p.lede{color:var(--ink2);margin:0 0 18px}
+  button{font:inherit;min-height:var(--tap);border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);padding:10px 16px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  button.primary{background:var(--accent);color:#08110f;border-color:var(--accent);font-weight:700}
+  button.ghost{background:transparent}
+  button.danger{border-color:#5a2b2b;color:#ffc9c4}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){ .grid2{grid-template-columns:1fr} }
+  label{display:block;font-size:.85rem;color:var(--ink2);margin:14px 0 6px}
+  input[type=text],input[type=datetime-local],textarea,select{
+    width:100%;font:inherit;color:var(--ink);background:#0f141c;border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;min-height:var(--tap)}
+  textarea{min-height:96px;resize:vertical}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+    background:#0f141c;color:var(--ink2);cursor:pointer;font-size:.92rem}
+  .chip[aria-pressed="true"]{background:rgba(127,209,200,.16);border-color:var(--accent);color:var(--ink)}
+  .chip[aria-pressed="true"]::before{content:"✓ ";color:var(--accent)}
+  .hint{font-size:.8rem;color:var(--ink2);margin-top:6px}
+  .note{font-size:.86rem;color:var(--ink2);border-left:3px solid var(--line);padding-left:12px;margin:14px 0}
+  ul.entries{list-style:none;padding:0;margin:0}
+  ul.entries li{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:#0f141c}
+  .when{font-variant-numeric:tabular-nums;font-weight:600}
+  .tags{color:var(--accent);font-size:.85rem}
+  .hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;color:var(--ink2);
+    word-break:break-all}
+  .status{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:.92rem;border:1px solid var(--line)}
+  .status.ok{border-color:#2c5a3a;background:rgba(143,214,148,.08);color:var(--ok)}
+  .status.bad{border-color:#5a2b2b;background:rgba(242,139,130,.08);color:#ffc9c4}
+  .status.idle{color:var(--ink2)}
+  .empty{color:var(--ink2);text-align:center;padding:22px 10px}
+  .stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--ink2);font-size:.86rem;margin-top:10px}
+  .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+  footer{color:var(--ink2);font-size:.8rem;text-align:center;padding:26px 20px 60px;line-height:1.7}
+  .skip{position:absolute;left:-9999px}
+  .skip:focus{left:12px;top:12px;background:#000;padding:10px;z-index:99}
+  @media print{
+    body{background:#fff;color:#000}
+    header,section.form,section.entries-wrap,section.actions,footer,.noprint{display:none!important}
+    section.report{border:0;background:#fff;padding:0;margin:0}
+    .status{color:#000;border-color:#888}
+    .hash{color:#333}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header>
+  <div>
+    <div class="brand">무음<span>기록</span> <span style="color:var(--ink2);font-weight:500;font-size:.8rem">Silent Record</span></div>
+    <div class="sub">말하지 않고 남기는 기록 · 계정 없음 · 서버 없음 · 이 기기 밖으로 나가지 않습니다</div>
+  </div>
+  <div style="margin-left:auto" class="row">
+    <button id="sizeBtn" class="ghost" aria-pressed="false" title="글자 크기">글자 크게</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="intro noprint">
+    <h1>오늘 있었던 일을,<br>말하지 않고 남길 수 있습니다.</h1>
+    <p class="lede">네 번만 누르면 한 건이 기록됩니다. 기록은 이 브라우저에만 저장되고,
+      각 기록은 앞 기록의 지문을 이어받아 봉인됩니다. 나중에 누가 고쳤는지 스스로 확인할 수 있습니다.</p>
+    <div class="row">
+      <button class="primary" id="startBtn">지금 기록하기</button>
+      <button class="ghost" id="reportJump">기록서 미리 보기</button>
+    </div>
+  </section>
+
+  <section class="form" id="formSec" hidden>
+    <h2>한 건 기록하기 <span class="sub">— 기억나는 만큼만 적으면 됩니다</span></h2>
+
+    <div class="grid2">
+      <div>
+        <label for="when">언제</label>
+        <input type="datetime-local" id="when">
+      </div>
+      <div>
+        <label for="place">어디서 <span class="sub">(기억나는 만큼만)</span></label>
+        <input type="text" id="place" placeholder="예: ○○역 2번 출구에서 골목" autocomplete="off">
+      </div>
+    </div>
+
+    <label id="whatLabel">무슨 일이 있었나요 <span class="sub">(여러 개 선택 가능)</span></label>
+    <div class="chips" role="group" aria-labelledby="whatLabel" id="whatChips"></div>
+
+    <label id="witLabel">누가 봤나요</label>
+    <div class="chips" role="group" aria-labelledby="witLabel" id="witChips"></div>
+
+    <label for="note">한 줄로 남기고 싶은 것 <span class="sub">(선택, 200자까지)</span></label>
+    <textarea id="note" maxlength="200" placeholder="예: 같은 사람이 어제도 같은 시간에 있었다."></textarea>
+
+    <p class="note">이 화면에서 나가는 것은 없습니다. 저장을 누르면 이 브라우저 안에만 남습니다.</p>
+
+    <div class="row">
+      <button class="primary" id="saveBtn">저장하고 봉인하기</button>
+      <button class="ghost" id="cancelBtn">취소</button>
+    </div>
+    <div id="saveMsg" class="status idle" hidden></div>
+  </section>
+
+  <section class="entries-wrap" id="listSec" hidden>
+    <h2>기록 <span class="sub" id="countLine"></span></h2>
+    <ul class="entries" id="entryList"></ul>
+    <div class="row">
+      <button class="ghost" id="verifyBtn">사슬 검증</button>
+      <button class="ghost" id="reportBtn">기록서 만들기</button>
+      <button class="ghost" id="exportBtn">내보내기(JSON)</button>
+      <button class="danger ghost" id="wipeBtn">이 기기에서 모두 지우기</button>
+    </div>
+    <div id="verifyOut" class="status idle" hidden></div>
+  </section>
+
+  <section class="report" id="reportSec" hidden>
+    <div class="row noprint" style="justify-content:space-between">
+      <h2 style="margin:0">사실 기록서</h2>
+      <div class="row">
+        <button class="ghost" id="printBtn">인쇄 · PDF 저장</button>
+        <button class="ghost" id="closeReport">닫기</button>
+      </div>
+    </div>
+    <div id="reportBody" style="margin-top:16px"></div>
+  </section>
+
+  <section class="actions noprint">
+    <h2>이 도구가 하지 않는 일</h2>
+    <p class="note" style="border-color:var(--line)">신고를 대신하지 않습니다. 수사기관·학교·상담기관에 보내지 않습니다.
+      기록을 만드는 일까지만 합니다. 무엇을 어디에 낼지는 본인이 정합니다.
+      급하면 112, 상담은 1366(여성긴급전화)에서 24시간 받습니다.</p>
+  </section>
+</main>
+
+<footer>
+  무음기록 (Silent Record) · 기록은 이 브라우저의 저장소에만 남습니다 ·
+  지우면 되돌릴 수 없으므로 필요한 기록은 먼저 내보내세요.
+</footer>
+
+<script>
+/* ---------- SHA-256 (의존성 없는 구현: 파일·오프라인에서도 동작) ---------- */
+const SHA256 = (function(){
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function rotr(x,n){ return (x>>>n) | (x<<(32-n)); }
+  return function(str){
+    const bytes = new TextEncoder().encode(str);
+    const l = bytes.length;
+    const withOne = new Uint8Array((((l+9)+63)>>6)<<6);
+    withOne.set(bytes); withOne[l] = 0x80;
+    const bitLen = l*8;
+    const dv = new DataView(withOne.buffer);
+    dv.setUint32(withOne.length-4, bitLen>>>0, false);
+    dv.setUint32(withOne.length-8, Math.floor(bitLen/4294967296), false);
+    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const w = new Uint32Array(64);
+    for(let off=0; off<withOne.length; off+=64){
+      for(let i=0;i<16;i++) w[i] = dv.getUint32(off+i*4, false);
+      for(let i=16;i<64;i++){
+        const s0 = rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3);
+        const s1 = rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1)>>>0;
+      }
+      let [a,b,c,d,e,f,g,h] = H;
+      for(let i=0;i<64;i++){
+        const S1 = rotr(e,6)^rotr(e,11)^rotr(e,25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i])>>>0;
+        const S0 = rotr(a,2)^rotr(a,13)^rotr(a,22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj)>>>0;
+        h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,
+           (H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+    }
+    return H.map(x=>x.toString(16).padStart(8,'0')).join('');
+  };
+})();
+
+/* ---------- 기록 저장소 · 사슬 ---------- */
+const KEY = 'silent-record/v1';
+const GENESIS = '0'.repeat(64);
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return {entries:[]};
+    const d = JSON.parse(raw);
+    return (d && Array.isArray(d.entries)) ? d : {entries:[]};
+  }catch(e){ return {entries:[]}; }
+}
+function save(db){ localStorage.setItem(KEY, JSON.stringify(db)); }
+
+function canonical(e){
+  // 봉인 대상: 사람이 읽는 값 전부 + 앞 기록의 지문
+  return [e.prev, e.at, e.place, (e.what||[]).join('|'), e.witness, e.note].join('\u001f');
+}
+function seal(entry, prevHash){
+  const e = Object.assign({}, entry, {prev: prevHash});
+  e.hash = SHA256(canonical(e));
+  return e;
+}
+function verify(db){
+  let prev = GENESIS;
+  const entries = db.entries;
+  for(let i=0;i<entries.length;i++){
+    const e = entries[i];
+    if(e.prev !== prev) return {ok:false, at:i, reason:'앞 기록의 지문이 맞지 않습니다'};
+    const h = SHA256(canonical(e));
+    if(h !== e.hash) return {ok:false, at:i, reason:'기록 내용이 저장된 지문과 다릅니다'};
+    prev = e.hash;
+  }
+  return {ok:true, count:entries.length, head: prev};
+}
+
+/* ---------- 화면 ---------- */
+const WHAT = ['따라옴','말을 걸어댐','촬영·촬영 시도','신체 접촉','끼어들어 막음','기타'];
+const WITNESS = ['아무도 없었음','지나가는 사람이 봄','일행이 봄','모르겠음'];
+
+const state = {what:new Set(), witness:'모르겠음'};
+const $ = id => document.getElementById(id);
+
+function chipGroup(host, items, onPick){
+  host.innerHTML = '';
+  items.forEach(t=>{
+    const b = document.createElement('button');
+    b.type='button'; b.className='chip'; b.textContent=t;
+    b.setAttribute('aria-pressed', state.what.has(t) ? 'true':'false');
+    b.addEventListener('click', ()=> onPick(b,t));
+    host.appendChild(b);
+  });
+}
+function paintChips(){
+  [...$('whatChips').children].forEach(b=>{
+    b.setAttribute('aria-pressed', state.what.has(b.textContent) ? 'true':'false');
+  });
+  [...$('witChips').children].forEach(b=>{
+    b.setAttribute('aria-pressed', state.witness===b.textContent ? 'true':'false');
+  });
+}
+function localNow(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fmt(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function renderList(){
+  const db = load();
+  const list = $('entryList');
+  list.innerHTML = '';
+  $('countLine').textContent = db.entries.length ? `— ${db.entries.length}건` : '';
+  if(!db.entries.length){
+    const li = document.createElement('li');
+    li.className='empty';
+    li.textContent = '아직 기록이 없습니다.';
+    list.appendChild(li);
+  }
+  db.entries.slice().reverse().forEach((e,idx)=>{
+    const i = db.entries.length-1-idx;
+    const li = document.createElement('li');
+    li.dataset.i = String(i);
+    li.innerHTML = `<div class="when">${fmt(e.at)}</div>
+      <div class="tags">${(e.what||[]).join(' · ')}${e.witness ? ' · 목격: '+e.witness : ''}</div>
+      ${e.place ? `<div style="margin-top:6px">${escapeHtml(e.place)}</div>`:''}
+      ${e.note ? `<div style="margin-top:6px;color:var(--ink2)">${escapeHtml(e.note)}</div>`:''}
+      <div class="hash" style="margin-top:8px">${i+1}번째 봉인 ${e.hash.slice(0,32)}…</div>`;
+    list.appendChild(li);
+  });
+  $('listSec').hidden = false;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function openForm(){
+  state.what = new Set(); state.witness = '모르겠음';
+  chipGroup($('whatChips'), WHAT, (b,t)=>{
+    if(state.what.has(t)) state.what.delete(t); else state.what.add(t);
+    paintChips();
+  });
+  chipGroup($('witChips'), WITNESS, (b,t)=>{ state.witness = t; paintChips(); });
+  paintChips();
+  $('when').value = localNow();
+  $('place').value=''; $('note').value='';
+  $('saveMsg').hidden = true;
+  $('formSec').hidden = false;
+  $('when').focus();
+}
+
+function addEntry(){
+  const at = $('when').value;
+  if(!at){ flash('bad','언제 있었던 일인지 먼저 적어 주세요.'); return; }
+  if(state.what.size === 0){ flash('bad','무슨 일이 있었는지 하나 이상 골라 주세요.'); return; }
+  const db = load();
+  const prev = db.entries.length ? db.entries[db.entries.length-1].hash : GENESIS;
+  const entry = seal({
+    at: new Date(at).toISOString(),
+    place: $('place').value.trim(),
+    what: WHAT.filter(t=>state.what.has(t)),
+    witness: state.witness,
+    note: $('note').value.trim()
+  }, prev);
+  db.entries.push(entry);
+  save(db);
+  $('formSec').hidden = true;
+  renderList();
+  flash('ok', `${db.entries.length}번째 기록을 봉인했습니다. 이 기기 안에만 저장됩니다.`);
+}
+function flash(kind, msg){
+  const el = $('saveMsg');
+  el.className = 'status '+kind; el.textContent = msg; el.hidden = false;
+}
+
+function doVerify(){
+  const db = load();
+  const r = verify(db);
+  const out = $('verifyOut');
+  out.hidden = false;
+  if(r.ok){
+    out.className = 'status ok';
+    out.innerHTML = `<b>사슬 온전함</b> — ${r.count}건 모두 저장된 지문과 일치합니다.<br>
+      <span class="hash">머리 지문 ${r.head.slice(0,32)}…</span>`;
+  }else{
+    out.className = 'status bad';
+    out.innerHTML = `<b>${r.at+1}번째 기록에서 끊겼습니다</b> — ${r.reason}.<br>
+      그 지점 이후의 기록은 저장된 뒤에 바뀐 것으로 보입니다.`;
+  }
+}
+
+function buildReport(){
+  const db = load();
+  const r = verify(db);
+  const body = $('reportBody');
+  const rows = db.entries.map((e,i)=>`
+    <tr>
+      <td style="white-space:nowrap;vertical-align:top">${i+1}</td>
+      <td style="white-space:nowrap;vertical-align:top">${fmt(e.at)}</td>
+      <td style="vertical-align:top">${escapeHtml(e.place||'—')}<br>
+        <span style="color:var(--ink2);font-size:.9em">${(e.what||[]).join(' · ')}${e.witness?' · 목격: '+e.witness:''}</span>
+        ${e.note?`<br><span style="color:var(--ink2);font-size:.9em">${escapeHtml(e.note)}</span>`:''}</td>
+      <td style="vertical-align:top"><span class="hash">${e.hash.slice(0,16)}…</span></td>
+    </tr>`).join('');
+  body.innerHTML = `
+    <p style="margin:0 0 4px"><b>작성자</b> 한지유 · <b>작성일</b> ${fmt(new Date().toISOString())} · <b>기록 수</b> ${db.entries.length}건</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:14px;font-size:.92rem">
+      <thead><tr>
+        <th style="text-align:left;border-bottom:1px solid var(--line);padding:8px 6px">순번</th>
+        <th style="text-align:left;border-bottom:1px solid var(--line);padding:8px 6px">일시</th>
+        <th style="text-align:left;border-bottom:1px solid var(--line);padding:8px 6px">장소·내용</th>
+        <th style="text-align:left;border-bottom:1px solid var(--line);padding:8px 6px">봉인</th>
+      </tr></thead>
+      <tbody>${rows || '<tr><td colspan="4">기록 없음</td></tr>'}</tbody>
+    </table>
+    <div class="status ${r.ok?'ok':'bad'}" style="margin-top:16px">
+      ${r.ok
+        ? `사슬 검증: 통과 — ${r.count}건이 저장 시점의 지문과 모두 일치합니다.<br><span class="hash">머리 지문 ${r.head}</span>`
+        : `사슬 검증: ${r.at+1}번째 기록에서 불일치 (${r.reason})`}
+    </div>
+    <p class="note" style="margin-top:16px">이 문서는 위 기기의 기록을 그대로 옮긴 것이며, 앱이 작성자를 대신해
+      어떤 기관에도 보내지 않았습니다. 각 기록의 지문은 앞 기록의 지문을 이어받아 계산되므로,
+      중간 기록을 고치거나 지우면 뒤따르는 지문이 모두 달라집니다.</p>`;
+  $('reportSec').hidden = false;
+  $('reportSec').scrollIntoView({behavior:'smooth'});
+}
+
+function exportJson(){
+  const db = load();
+  const payload = {app:'silent-record', version:1, exported_at:new Date().toISOString(), entries:db.entries};
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `silent-record-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- 이벤트 ---------- */
+$('startBtn').addEventListener('click', openForm);
+$('cancelBtn').addEventListener('click', ()=>{ $('formSec').hidden = true; });
+$('saveBtn').addEventListener('click', addEntry);
+$('verifyBtn').addEventListener('click', doVerify);
+$('reportBtn').addEventListener('click', buildReport);
+$('reportJump').addEventListener('click', ()=>{ renderList(); buildReport(); });
+$('printBtn').addEventListener('click', ()=> window.print());
+$('closeReport').addEventListener('click', ()=>{ $('reportSec').hidden = true; });
+$('exportBtn').addEventListener('click', exportJson);
+$('wipeBtn').addEventListener('click', ()=>{
+  if(confirm('이 기기에 저장된 기록을 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')){
+    localStorage.removeItem(KEY);
+    $('verifyOut').hidden = true;
+    $('reportSec').hidden = true;
+    renderList();
+  }
+});
+$('sizeBtn').addEventListener('click', e=>{
+  const on = document.documentElement.dataset.size === 'large';
+  document.documentElement.dataset.size = on ? '' : 'large';
+  e.currentTarget.setAttribute('aria-pressed', String(!on));
+  e.currentTarget.textContent = on ? '글자 크게' : '글자 기본';
+});
+
+renderList();
+</script>
+</body>
+</html>

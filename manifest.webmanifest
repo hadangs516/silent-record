@@ -1,0 +1,10 @@
+{
+  "name": "무음기록 Silent Record",
+  "short_name": "무음기록",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0d1017",
+  "theme_color": "#0d1017",
+  "description": "말하지 않고 남기는 기록 — 오프라인, 서버 없음, 변조 확인 가능",
+  "icons": []
+}
