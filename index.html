@@ -131,6 +131,7 @@
 
   <section class="entries-wrap" id="listSec" hidden>
     <h2>기록 <span class="sub" id="countLine"></span></h2>
+    <div id="toast" class="status ok" hidden></div>
     <ul class="entries" id="entryList"></ul>
     <div class="row">
       <button class="ghost" id="verifyBtn">사슬 검증</button>
@@ -346,7 +347,10 @@ function addEntry(){
   save(db);
   $('formSec').hidden = true;
   renderList();
-  flash('ok', `${db.entries.length}번째 기록을 봉인했습니다. 이 기기 안에만 저장됩니다.`);
+  const t = $('toast');
+  t.className = 'status ok';
+  t.textContent = `${db.entries.length}번째 기록을 봉인했습니다. 이 기기 안에만 저장됩니다.`;
+  t.hidden = false;
 }
 function flash(kind, msg){
   const el = $('saveMsg');
@@ -420,9 +424,9 @@ function exportJson(){
 $('startBtn').addEventListener('click', openForm);
 $('cancelBtn').addEventListener('click', ()=>{ $('formSec').hidden = true; });
 $('saveBtn').addEventListener('click', addEntry);
-$('verifyBtn').addEventListener('click', doVerify);
+$('verifyBtn').addEventListener('click', ()=>{ $('toast').hidden = true; doVerify(); });
 $('reportBtn').addEventListener('click', buildReport);
-$('reportJump').addEventListener('click', ()=>{ renderList(); buildReport(); });
+$('reportJump').addEventListener('click', ()=>{ $('toast').hidden = true; renderList(); buildReport(); });
 $('printBtn').addEventListener('click', ()=> window.print());
 $('closeReport').addEventListener('click', ()=>{ $('reportSec').hidden = true; });
 $('exportBtn').addEventListener('click', exportJson);
